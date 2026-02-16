@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     // Register GSAP plugins
-    gsap.registerPlugin(ScrollTrigger);
+    gsap.registerPlugin(TextPlugin);
 
     // Elements
     const cursorDot = document.getElementById('cursor-dot');
@@ -8,169 +8,141 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = document.querySelector('.loader-wrapper');
     const loaderText = document.querySelector('.loader-text');
     const loaderProgress = document.querySelector('.loader-progress');
-    const card = document.querySelector('.profile-card');
+    const frame = document.querySelector('.ultra-frame');
     const video = document.getElementById('bg-video');
-    
-    // Music Player Elements
-    const playPauseBtn = document.getElementById('play-pause');
-    const playIcon = playPauseBtn.querySelector('.play-icon');
-    const pauseIcon = playPauseBtn.querySelector('.pause-icon');
-    const progressFill = document.querySelector('.progress-fill');
-    const volumeSlider = document.getElementById('volume-slider');
-    const trackName = document.getElementById('current-track-name');
-    const trackItems = document.querySelectorAll('.track-item');
-    const visualizerBars = document.querySelectorAll('.bar');
+    const clock = document.getElementById('real-time');
+
+    // Music Elements
+    const playBtn = document.getElementById('play-pause');
+    const trackName = document.getElementById('current-track');
+    const progressFill = document.querySelector('.p-fill');
+    const listItems = document.querySelectorAll('.list-item');
+    const visualizerBars = document.querySelectorAll('.visualizer-bar-group span');
 
     // State
     let isPlaying = false;
-    let currentTrackIndex = 0;
+    let currentTrack = 0;
 
     // --- 1. Custom Cursor ---
     window.addEventListener('mousemove', (e) => {
-        const posX = e.clientX;
-        const posY = e.clientY;
+        const { clientX: x, clientY: y } = e;
 
-        // Dot follows instantly
-        cursorDot.style.left = `${posX}px`;
-        cursorDot.style.top = `${posY}px`;
+        gsap.to(cursorDot, { x, y, duration: 0, ease: 'none' });
+        gsap.to(cursorOutline, { x: x - 20, y: y - 20, duration: 0.3, ease: 'power2.out' });
 
-        // Outline follow with delay (GSAP)
-        gsap.to(cursorOutline, {
+        // Frame Tilt Effect
+        const xPos = (x / window.innerWidth - 0.5) * 20;
+        const yPos = (y / window.innerHeight - 0.5) * 20;
+        gsap.to(frame, {
+            rotationY: xPos,
+            rotationX: -yPos,
             duration: 0.5,
-            left: posX,
-            top: posY,
-            ease: 'power3.out'
-        });
-    });
-
-    // Cursor hover effects
-    const interactiveElements = document.querySelectorAll('button, a, .track-item, input');
-    interactiveElements.forEach(el => {
-        el.addEventListener('mouseenter', () => {
-            gsap.to(cursorOutline, { scale: 1.5, borderColor: '#00ff88', duration: 0.3 });
-            gsap.to(cursorDot, { scale: 2, duration: 0.3 });
-        });
-        el.addEventListener('mouseleave', () => {
-            gsap.to(cursorOutline, { scale: 1, borderColor: '#00ff88', duration: 0.3 });
-            gsap.to(cursorDot, { scale: 1, duration: 0.3 });
-        });
-    });
-
-    // --- 2. Loader & Entrance ---
-    const tl = gsap.timeline();
-
-    tl.to(loaderText, { opacity: 1, scale: 1, duration: 1.2, ease: 'back.out(1.7)' })
-      .to(loaderProgress, { width: '100%', duration: 1.5, ease: 'power2.inOut' }, '-=0.5')
-      .to(loader, { yPercent: -100, duration: 1, ease: 'power4.inOut' })
-      .to(card, { opacity: 1, y: 0, rotateX: 0, duration: 1.5, ease: 'expo.out' }, '-=0.3')
-      .from('.profile-img-container', { scale: 0, duration: 0.8, ease: 'back.out(1.7)' }, '-=1')
-      .from('.name, .tagline', { opacity: 0, y: 20, stagger: 0.2, duration: 0.8 }, '-=0.8')
-      .from('.social-btn', { opacity: 0, scale: 0, stagger: 0.1, duration: 0.5, ease: 'back.out(1.7)' }, '-=0.5')
-      .from('.music-player, .track-selection', { opacity: 0, y: 30, duration: 0.8 }, '-=0.4');
-
-    // --- 3. 3D Tilt Effect ---
-    window.addEventListener('mousemove', (e) => {
-        if (window.innerWidth < 1024) return; // Disable on mobile
-
-        const { clientX, clientY } = e;
-        const { innerWidth, innerHeight } = window;
-        
-        const xPos = (clientX / innerWidth) - 0.5;
-        const yPos = (clientY / innerHeight) - 0.5;
-
-        gsap.to(card, {
-            duration: 0.5,
-            rotationY: xPos * 10,
-            rotationX: -yPos * 10,
             ease: 'power2.out'
         });
     });
 
-    // --- 4. Music Player & Visualizer ---
+    // --- 2. Entrance Animation ---
+    const tl = gsap.timeline();
+
+    tl.to(loaderProgress, { width: '100%', duration: 2, ease: 'power4.inOut' })
+        .to(loaderText, { text: "AUTHENTICATED", duration: 0.5 }, "-=0.5")
+        .to(loader, { yPercent: -100, duration: 1, ease: 'expo.inOut' })
+        .from(frame, { scale: 0.8, opacity: 0, duration: 1.2, ease: 'expo.out' }, "-=0.5")
+        .from('.bento-box', {
+            opacity: 0,
+            y: 30,
+            stagger: 0.1,
+            duration: 0.8,
+            ease: 'back.out(1.7)'
+        }, "-=0.8")
+        .from('.frame-edge', {
+            width: 0, height: 0,
+            stagger: 0.1,
+            duration: 0.5
+        }, "-=0.5");
+
+    // Static text glitch for RONALDO
+    gsap.from('#main-name', {
+        opacity: 0,
+        duration: 0.1,
+        repeat: 10,
+        yoyo: true,
+        onComplete: () => {
+            gsap.set('#main-name', { opacity: 1 });
+        }
+    });
+
+    // --- 3. Music Logic ---
     function togglePlay() {
         isPlaying = !isPlaying;
         if (isPlaying) {
-            playIcon.style.display = 'none';
-            pauseIcon.style.display = 'block';
-            gsap.to(card, { boxShadow: '0 0 50px rgba(0, 255, 136, 0.2)', duration: 0.5 });
+            playBtn.textContent = 'PAUSE';
+            playBtn.style.background = '#fff';
+            playBtn.style.color = '#000';
             startVisualizer();
             video.play();
         } else {
-            playIcon.style.display = 'block';
-            pauseIcon.style.display = 'none';
-            gsap.to(card, { boxShadow: '0 10px 40px rgba(0, 0, 0, 0.5)', duration: 0.5 });
+            playBtn.textContent = 'PLAY';
+            playBtn.style.background = 'var(--primary)';
+            playBtn.style.color = '#000';
             stopVisualizer();
             video.pause();
         }
     }
 
-    playPauseBtn.addEventListener('click', togglePlay);
+    playBtn.addEventListener('click', togglePlay);
 
-    // Visualizer Logic (Mocked height animation)
-    let visualizerInterval;
     function startVisualizer() {
-        visualizerInterval = setInterval(() => {
-            visualizerBars.forEach(bar => {
-                const height = Math.random() * 35 + 5;
-                gsap.to(bar, { height: height, duration: 0.15 });
-            });
-        }, 150);
-    }
-
-    function stopVisualizer() {
-        clearInterval(visualizerInterval);
-        visualizerBars.forEach(bar => {
-            gsap.to(bar, { height: 5, duration: 0.5 });
+        gsap.to(visualizerBars, {
+            height: () => Math.random() * 25 + 5,
+            duration: 0.15,
+            repeat: -1,
+            yoyo: true,
+            stagger: 0.05
         });
     }
 
-    // Progress Bar Mock
-    let progress = 0;
-    setInterval(() => {
-        if (isPlaying && progress < 100) {
-            progress += 0.1;
-            progressFill.style.width = `${progress}%`;
-        }
-    }, 100);
-
-    // --- 5. Track Switching ---
-    function switchTrack(index) {
-        trackItems.forEach(item => item.classList.remove('active'));
-        trackItems[index].classList.add('active');
-        
-        const newTrackName = trackItems[index].querySelector('.track-name').textContent;
-        const newVideoSrc = trackItems[index].dataset.video;
-
-        // Transition name
-        gsap.to(trackName, { opacity: 0, x: -20, duration: 0.3, onComplete: () => {
-            trackName.textContent = newTrackName;
-            gsap.to(trackName, { opacity: 1, x: 0, duration: 0.3 });
-        }});
-
-        // Transition video
-        gsap.to(video, { opacity: 0, duration: 0.5, onComplete: () => {
-            video.src = newVideoSrc;
-            video.play();
-            gsap.to(video, { opacity: 1, duration: 0.5 });
-        }});
-
-        progress = 0;
-        progressFill.style.width = '0%';
-        currentTrackIndex = index;
+    function stopVisualizer() {
+        gsap.killTweensOf(visualizerBars);
+        gsap.to(visualizerBars, { height: 4, duration: 0.3 });
     }
 
-    trackItems.forEach((item, index) => {
-        item.addEventListener('click', () => switchTrack(index));
+    // --- 4. Utilities ---
+    // Clock
+    setInterval(() => {
+        const now = new Date();
+        clock.textContent = now.toTimeString().split(' ')[0];
+    }, 1000);
+
+    // Track Switching
+    function changeTrack(index) {
+        listItems.forEach(item => item.classList.remove('active'));
+        listItems[index].classList.add('active');
+
+        const name = listItems[index].querySelector('.title').textContent;
+
+        gsap.to(trackName, {
+            opacity: 0, x: -10, duration: 0.2, onComplete: () => {
+                trackName.textContent = name;
+                gsap.to(trackName, { opacity: 1, x: 0, duration: 0.2 });
+            }
+        });
+
+        currentTrack = index;
+    }
+
+    listItems.forEach((item, i) => {
+        item.addEventListener('click', () => changeTrack(i));
     });
 
-    document.getElementById('next').addEventListener('click', () => {
-        let nextIndex = (currentTrackIndex + 1) % trackItems.length;
-        switchTrack(nextIndex);
+    // Interactive Hover States
+    const targets = document.querySelectorAll('button, a, .list-item');
+    targets.forEach(t => {
+        t.addEventListener('mouseenter', () => {
+            gsap.to(cursorOutline, { scale: 1.5, borderColor: '#ff0055', duration: 0.3 });
+        });
+        t.addEventListener('mouseleave', () => {
+            gsap.to(cursorOutline, { scale: 1, borderColor: '#00ff88', duration: 0.3 });
+        });
     });
-
-    document.getElementById('prev').addEventListener('click', () => {
-        let prevIndex = (currentTrackIndex - 1 + trackItems.length) % trackItems.length;
-        switchTrack(prevIndex);
-    });
-
 });
